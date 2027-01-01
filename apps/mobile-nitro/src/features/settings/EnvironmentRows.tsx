@@ -291,6 +291,15 @@ export function CloudEnvironmentRows(props: {
   const shown = signedIn ? available : [];
   const discoveryError = signedIn ? Option.getOrNull(discovery.error) : null;
   const hasRows = props.connected.length > 0 || shown.length > 0;
+  // Offline discovery has no error, so without this the empty list reads as
+  // "no environments" instead of saying the phone has no network (web checks
+  // offline first the same way). Rows already listed stay listed.
+  const offlineProblem = signedIn && !hasRows && discovery.offline;
+  const discoveryProblem = offlineProblem
+    ? m(msg("You appear to be offline."))
+    : discoveryError === null
+      ? null
+      : (errorDisplayMessage(discoveryError, m) ?? discoveryError.message);
   return (
     <View layout={{ gap: 12 }}>
       {hasRows ? (
@@ -311,22 +320,22 @@ export function CloudEnvironmentRows(props: {
             {m(msg("Loading linked cloud environments."))}
           </Text>
         </Card>
-      ) : discoveryError !== null ? null : (
+      ) : discoveryProblem !== null ? null : (
         <Card padding={20}>
           <Text fontSize={14} color={theme.secondary}>
             {m(msg("No additional linked cloud environments."))}
           </Text>
         </Card>
       )}
-      {discoveryError !== null && !discovery.refreshing ? (
+      {discoveryProblem !== null && !discovery.refreshing ? (
         <Card padding={20}>
           <Text fontSize={16} fontWeight="bold" color={theme.foreground}>
             {m(msg`Could not load ${{ product: "T3 Connect" }} environments`)}
           </Text>
           <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
-            {errorDisplayMessage(discoveryError, m) ?? discoveryError.message}
+            {discoveryProblem}
           </Text>
-          {discoveryError.traceId ? (
+          {!offlineProblem && discoveryError !== null && discoveryError.traceId ? (
             <PillButton
               icon="doc.on.doc"
               title={m(msg("Copy trace ID"))}

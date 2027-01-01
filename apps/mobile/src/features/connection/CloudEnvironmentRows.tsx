@@ -80,6 +80,14 @@ function CloudEnvironmentRowsContent(
   const [expandedErrorId, setExpandedErrorId] = useState<string | null>(null);
   const hasCloudRows =
     props.connectedCloudEnvironments.length > 0 || availableCloudEnvironments.length > 0;
+  // Offline discovery has no error, so without this the empty list reads as
+  // "no environments" instead of saying the phone has no network (web checks
+  // offline first the same way). Rows already listed stay listed.
+  const offlineProblem =
+    discoveryAvailable && !hasCloudRows && controller.relayDiscovery.isOffline;
+  const discoveryProblem = offlineProblem
+    ? gt`You appear to be offline.`
+    : controller.relayDiscovery.error;
 
   const handleConnectCloudEnvironment = (entry: RelayEnvironmentView) =>
     controller.connectRelayEnvironment(entry.environment);
@@ -148,7 +156,7 @@ function CloudEnvironmentRowsContent(
             <T>Loading linked cloud environments.</T>
           </Text>
         </View>
-      ) : controller.relayDiscovery.error ? null : (
+      ) : discoveryProblem ? null : (
         <View collapsable={false} className="rounded-[24px] bg-grouped-card p-5">
           <Text className="text-sm leading-normal text-foreground-muted">
             <T>No additional linked cloud environments.</T>
@@ -156,15 +164,13 @@ function CloudEnvironmentRowsContent(
         </View>
       )}
 
-      {discoveryAvailable &&
-      controller.relayDiscovery.error &&
-      !controller.relayDiscovery.isRefreshing ? (
+      {discoveryAvailable && discoveryProblem && !controller.relayDiscovery.isRefreshing ? (
         <View collapsable={false} className="gap-3 rounded-[24px] bg-grouped-card p-5">
           <Text className="text-base font-t3-bold text-foreground">
             {gt`Could not load ${{ product: "T3 Connect" }} environments`}
           </Text>
-          <Text className="text-sm text-foreground-muted">{controller.relayDiscovery.error}</Text>
-          {controller.relayDiscovery.errorTraceId ? (
+          <Text className="text-sm text-foreground-muted">{discoveryProblem}</Text>
+          {!offlineProblem && controller.relayDiscovery.errorTraceId ? (
             <CopyTraceIdButton traceId={controller.relayDiscovery.errorTraceId} />
           ) : null}
           <Button
