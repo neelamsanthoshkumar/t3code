@@ -59,7 +59,12 @@ export const runServer = Layer.launch(
     ServeError: (error) => {
       const { address, code, errno, hostname, port } = error.cause as NodeJS.ErrnoException &
         Partial<Record<"address" | "hostname" | "port", string | number>>;
-      const at = [address ?? hostname, port].filter((part) => part !== undefined).join(":");
+      const host = address ?? hostname;
+      const displayHost =
+        typeof host === "string" && port !== undefined && host.includes(":") && !host.startsWith("[")
+          ? `[${host}]`
+          : host;
+      const at = [displayHost, port].filter((part) => part !== undefined).join(":");
       const reason = errno ? ` on ${at}: ${NodeUtil.getSystemErrorMessage(errno)} (${code})` : "";
       return new CliError.UserError({
         cause: error,
